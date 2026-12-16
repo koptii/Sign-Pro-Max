@@ -18,13 +18,11 @@ Save the signed IPA and use a compatible installer such as Apple Configurator on
 
 Need signing files? See [Certificate Providers](https://koptii-pro-max-apps.silveryrobin32.chatgpt.site/#certificates) for Apple’s official option and clearly labeled unofficial services. Certificates can expire or be revoked. You may need to sign the app again.
 
-**Developer Mode missing?** Install the development-signed app first. Follow the [first-time setup guide](https://koptii-pro-max-apps.silveryrobin32.chatgpt.site/#developer-mode) to find the switch, restart and confirm.
+**Using just your iPhone?** Open **Settings → Privacy & Security → Developer Mode**. If the switch is there, turn it on, restart, unlock and confirm. If it’s missing, signing in Safari or saving the IPA to Files won’t reveal it. See the [Developer Mode guide](https://koptii-pro-max-apps.silveryrobin32.chatgpt.site/#developer-mode).
 
 ## Install Sign Pro Max
 
 **Mac** — Open the DMG, drag Sign Pro Max into Applications and open it there. No Xcode is needed. The Mac app is locally signed and hasn’t been notarized by Apple.
-
-**iPhone and iPad** — Use the browser steps above or save the unsigned IPA to Files and use an alternative installer. In [AltStore Classic](https://altstore.io/) or [SideStore](https://sidestore.io/), open **My Apps**, tap **+** and choose the IPA. Follow the prompts to sign and install. On a computer, you can also use [Sideloadly](https://sideloadly.io/).
 
 ## Sign your app
 
