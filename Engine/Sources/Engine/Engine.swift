@@ -60,12 +60,17 @@ public struct Profile: Sendable {
     public let name: String
     public let expiry: Date
     public let pattern: String
+    public let devices: [String]
     let prefix: String
-    let team: String
+    public let team: String
     let content: Data
     public var wildcard: Bool { pattern.hasSuffix("*") }
 
-    public func suggestedID(for original: String) -> String? {
+    public func automaticID(for original: String) -> String {
+        suggestedID(for: original) ?? original
+    }
+
+    private func suggestedID(for original: String) -> String? {
         guard expiry > Date(), issue(for: original) != nil else { return nil }
         if !wildcard { return pattern }
         let suggestion = String(pattern.dropLast()) + (original.components(separatedBy: ".").last ?? "")
@@ -108,6 +113,7 @@ public struct Profile: Sendable {
         self.expiry = expiry
         self.prefix = prefix
         pattern = String(app.dropFirst(prefix.count + 1))
+        devices = fields["ProvisionedDevices"] as? [String] ?? []
         guard validID(pattern) || pattern == "*" ||
               (pattern.hasSuffix(".*") && validID(String(pattern.dropLast(2)))) else {
             throw SigningError("Invalid provisioning profile bundle ID pattern.")
@@ -177,7 +183,7 @@ public enum Signing {
         let app = try PackageInfo(ipa)
         let key = dir.appendingPathComponent("identity.p12")
         let main = try Profile(profile)
-        let target = bundleID ?? app.identifier
+        let target = bundleID ?? main.automaticID(for: app.identifier)
         if let issue = main.issue(for: target) { throw SigningError(issue) }
         status("Unpacking \(app.name)…")
         let root = try unpack(ipa, app: app, dir: dir)

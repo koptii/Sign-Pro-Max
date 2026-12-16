@@ -25,7 +25,7 @@ private let navy = Color(red: 0.025, green: 0.048, blue: 0.085)
                 .frame(minWidth: 450, minHeight: 540)
         }
         .defaultSize(width: 550, height: 680)
-        .windowStyle(.hiddenTitleBar)
+        .windowStyle(.titleBar)
         #else
         WindowGroup { Home().preferredColorScheme(.dark).tint(mint) }
         #endif
@@ -95,7 +95,9 @@ private struct Session {
             profile = try Profile(data)
             provision = data
         }
-        if input != .key { target = app?.identifier ?? "" }
+        if input != .key, let original = app?.identifier {
+            target = profile?.automaticID(for: original) ?? original
+        }
         discard(result)
         result = nil
     }
@@ -125,6 +127,9 @@ private struct Home: View {
     @State private var progress: String?
     @State private var problem: String?
     @State private var help = false
+    @State private var savedSetups: [SavedSigningSetup] = []
+    @State private var setupName = ""
+    @State private var showSaveSetup = false
     @FocusState private var typing: Bool
     #if os(macOS)
     @State private var airDrop: NSSharingService?
@@ -140,6 +145,19 @@ private struct Home: View {
                         .buttonStyle(.plain).accessibilityLabel("Signing help")
                 }.foregroundStyle(mint).padding(.vertical, 6)
                 summary
+                if !savedSetups.isEmpty {
+                    Menu {
+                        ForEach(savedSetups) { setup in
+                            Button("\(setup.name) · \(setup.appIDPattern) · \(setup.devices.count) devices") {
+                                apply(setup)
+                            }
+                        }
+                    } label: {
+                        Label("Saved signing setups · \(savedSetups.count)", systemImage: "key.viewfinder")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(15).background(panel, in: RoundedRectangle(cornerRadius: 16))
+                    }
+                }
                 VStack(spacing: 0) {
                     ForEach(Input.allCases, id: \.self) { item in
                         if item != .ipa { Divider() }
@@ -156,6 +174,15 @@ private struct Home: View {
                         SecureField("Certificate password", text: $password)
                             .focused($typing).submitLabel(.done).onSubmit { typing = false }
                     }.padding().background(panel, in: RoundedRectangle(cornerRadius: 18))
+                }
+                if session.identity != nil && session.profile != nil && session.result == nil {
+                    Button {
+                        setupName = session.profile?.name ?? session.keyName ?? "My signing setup"
+                        showSaveSetup = true
+                    } label: {
+                        Label("Save certificate and profile", systemImage: "key.horizontal")
+                            .frame(maxWidth: .infinity)
+                    }.buttonStyle(.bordered)
                 }
                 if let issue = session.issue {
                     Label(issue, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.callout)
@@ -198,6 +225,17 @@ private struct Home: View {
             Guide()
             #endif
         }
+        .alert("Save signing setup", isPresented: $showSaveSetup) {
+            TextField("Name this setup", text: $setupName)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") { saveSetup() }
+        } message: {
+            Text("The certificate, password and profile are stored in this device’s protected Keychain.")
+        }
+        .task {
+            do { savedSetups = try SigningLibrary.load() }
+            catch { problem = error.localizedDescription }
+        }
     }
 
     func identifierCard(_ app: PackageInfo, _ profile: Profile) -> some View {
@@ -214,15 +252,17 @@ private struct Home: View {
                 Text(session.target).font(.body.monospaced()).textSelection(.enabled)
             }
             if session.result == nil {
-                if let suggestion = profile.suggestedID(for: app.identifier), session.target != suggestion {
-                    Button(profile.wildcard ? "Use \(suggestion)" : "Use profile ID · \(suggestion)") {
-                        session.target = suggestion
-                    }.buttonStyle(.borderless)
-                }
-                if session.target != app.identifier {
-                    Text("Changing the ID can affect app data and keychain access. Only the signed copy changes.")
+                let automatic = profile.automaticID(for: app.identifier)
+                if session.target != app.identifier && session.issue == nil {
+                    Text(session.target == automatic
+                         ? "Matched to your profile automatically. Only the signed copy changes."
+                         : "This custom ID applies to the signed copy only.")
+                        .font(.caption).foregroundStyle(mint)
+                    Text("A new ID can change access to saved data and the keychain.")
                         .font(.caption).foregroundStyle(.secondary)
-                    Button("Restore original ID") { session.target = app.identifier }.buttonStyle(.borderless)
+                }
+                if profile.wildcard && session.target != automatic {
+                    Button("Use automatic ID") { session.target = automatic }.buttonStyle(.borderless)
                 }
             }
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
@@ -278,16 +318,8 @@ private struct Home: View {
             } else if let result = session.result {
                 #if os(macOS)
                 HStack {
-                    Button {
-                        guard let service = NSSharingService(named: .sendViaAirDrop),
-                              service.canPerform(withItems: [result]) else {
-                            problem = "AirDrop is unavailable. Save the IPA and share it later from Finder."
-                            return
-                        }
-                        airDrop = service
-                        service.perform(withItems: [result])
-                    } label: {
-                        Label("AirDrop to iPhone", systemImage: "airplayaudio").frame(maxWidth: .infinity)
+                    Button { shareViaAirDrop(result) } label: {
+                        Label("AirDrop to iPhone", systemImage: "airdrop").frame(maxWidth: .infinity)
                     }
                     Button("Save As…") { save(result) }
                 }
@@ -304,8 +336,15 @@ private struct Home: View {
                           systemImage: "folder").frame(maxWidth: .infinity)
                 }
             } else {
-                Button(action: sign) {
-                    Label("Sign IPA", systemImage: "signature").frame(maxWidth: .infinity)
+                HStack {
+                    Button { sign() } label: {
+                        Label("Sign IPA", systemImage: "signature").frame(maxWidth: .infinity)
+                    }
+                    #if os(macOS)
+                    Button { sign(andAirDrop: true) } label: {
+                        Label("Sign & AirDrop", systemImage: "airdrop").frame(maxWidth: .infinity)
+                    }.help("Sign the IPA, then choose a nearby device in AirDrop.")
+                    #endif
                 }.disabled(!session.ready)
             }
         }.font(.headline).buttonStyle(.borderedProminent).controlSize(.large).buttonBorderShape(.capsule)
@@ -313,6 +352,16 @@ private struct Home: View {
     }
 
     #if os(macOS)
+    func shareViaAirDrop(_ result: URL) {
+        guard let service = NSSharingService(named: .sendViaAirDrop),
+              service.canPerform(withItems: [result]) else {
+            problem = "AirDrop is unavailable. Your signed IPA is ready. Try again or choose Save As."
+            return
+        }
+        airDrop = service
+        service.perform(withItems: [result])
+    }
+
     func save(_ result: URL) {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = result.lastPathComponent
@@ -341,7 +390,36 @@ private struct Home: View {
         }
     }
 
-    func sign() {
+    func saveSetup() {
+        guard let identity = session.identity, let provision = session.provision,
+              let profile = session.profile else { return }
+        do {
+            let setup = try SavedSigningSetup(
+                name: setupName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    ? profile.name : setupName.trimmingCharacters(in: .whitespacesAndNewlines),
+                certificateName: session.keyName ?? "Certificate",
+                identity: identity, password: password, profileData: provision)
+            savedSetups.removeAll { $0.name.caseInsensitiveCompare(setup.name) == .orderedSame }
+            savedSetups.insert(setup, at: 0)
+            try SigningLibrary.save(savedSetups)
+        } catch { problem = error.localizedDescription }
+    }
+
+    func apply(_ setup: SavedSigningSetup) {
+        do {
+            let profile = try Profile(setup.profile)
+            session.identity = setup.identity
+            session.keyName = setup.certificateName
+            session.profile = profile
+            session.provision = setup.profile
+            password = setup.password
+            if let app = session.app {
+                session.target = profile.automaticID(for: app.identifier)
+            }
+        } catch { problem = error.localizedDescription }
+    }
+
+    func sign(andAirDrop: Bool = false) {
         guard let ipa = session.ipa, let key = session.identity, let profile = session.provision,
               session.ready else { return }
         let target = session.target
@@ -359,6 +437,9 @@ private struct Home: View {
                     try Signing.run(ipa: ipa, identity: key, password: password, profile: profile, output: output, bundleID: target, status: update)
                 }.value
                 session.result = output
+                #if os(macOS)
+                if andAirDrop { shareViaAirDrop(output) }
+                #endif
             } catch {
                 session.discard(output)
                 problem = error.localizedDescription
@@ -377,11 +458,12 @@ private struct Guide: View {
                 }
                 Section("2 · Add your signing files") {
                     Text("Select your .p12 certificate with its private key. Enter its export password, or leave it blank if it has none.")
-                    Text("Use a .mobileprovision file covering the app ID, certificate and device. If the IDs differ, choose Use profile ID. A wildcard lets you edit the ID. The app can’t check device registration or revocation.")
+                    Text("Use a .mobileprovision file covering the app ID, certificate and device. If the IDs differ, the app selects a matching ID automatically. A wildcard lets you edit the ID. The app can’t check device registration or revocation.")
+                    Text("Save certificate and profile together in the protected Keychain. Save another setup for each profile or group of registered devices.")
                 }
                 Section("3 · Sign and save") {
                     #if os(macOS)
-                    Text("Choose AirDrop to iPhone and select your phone. Accept the transfer and save the IPA to Files. AirDrop transfers the file. A compatible installer is still required.")
+                    Text("Choose Sign & AirDrop, then select your phone. You can also AirDrop the signed copy again later. Accept the transfer and save the IPA to Files. AirDrop transfers the file. A compatible installer is still required.")
                     #else
                     Text("Keep the app open. Tap Save or share IPA and choose Save to Files. Use a compatible installer separately.")
                     #endif

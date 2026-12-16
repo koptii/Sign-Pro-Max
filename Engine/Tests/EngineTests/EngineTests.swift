@@ -49,19 +49,21 @@ extension EngineTests {
         let input = cpu ?? file("Demo.ipa")
         let old = try PackageInfo(input).identifier
         if cpu != nil { XCTAssertEqual(old, "com.koptii.CPUProMax") }
-        XCTAssertEqual(exact.suggestedID(for: old), target)
+        XCTAssertEqual(exact.automaticID(for: old), target)
         XCTAssertNotNil(exact.issue(for: old))
         XCTAssertNil(exact.issue(for: target))
         XCTAssertThrowsError(try Signing.run(ipa: input, identity: key, password: "temporary",
-                                            profile: profile("exact"), output: file("exact.ipa")))
+                                            profile: profile("exact"), output: file("exact.ipa"), bundleID: old))
         try Signing.run(ipa: input, identity: key, password: "temporary",
-                        profile: profile("exact"), output: file("exact.ipa"), bundleID: target)
+                        profile: profile("exact"), output: file("exact.ipa"))
         XCTAssertEqual(try PackageInfo(file("exact.ipa")).identifier, target)
         XCTAssertEqual(try PackageInfo(input).identifier, old)
 
         let wildcard = try Profile(profile("test"))
-        XCTAssertEqual(wildcard.suggestedID(for: "org.test.Demo"), "com.example.Demo")
-        XCTAssertNil(try Profile(profile("all")).issue(for: old))
+        XCTAssertEqual(wildcard.automaticID(for: "org.test.Demo"), "com.example.Demo")
+        XCTAssertEqual(wildcard.automaticID(for: "com.example.Mine"), "com.example.Mine")
+        XCTAssertEqual(try Profile(profile("all")).automaticID(for: old), old)
+        XCTAssertEqual(try Profile(profile("expired")).automaticID(for: old), old)
         XCTAssertNotNil(try Profile(profile("expired")).issue(for: old))
         for bad in ["", "com.example.*", "com.example.", "com.example..Bad", "com.example.a/b", "com.examples.Demo"] {
             XCTAssertNotNil(wildcard.issue(for: bad))

@@ -4,29 +4,35 @@
 
 Sign an IPA on your Mac and AirDrop it to your iPhone. You can also sign directly on iPhone or iPad. Your certificate and password stay on the device doing the signing.
 
-**[Download the Xcode source ZIP](https://github.com/koptii/Sign-Pro-Max/archive/refs/heads/main.zip)** · [What’s new](#whats-new)
+**[Download for Mac (.dmg)](https://github.com/koptii/Sign-Pro-Max/releases/latest/download/SignProMax.dmg)** · **[Download for iPhone or iPad (.ipa)](https://github.com/koptii/Sign-Pro-Max/releases/latest/download/SignProMax-unsigned.ipa)** · [Release notes](https://github.com/koptii/Sign-Pro-Max/releases/latest)
 
-Requires **macOS 14 or later** on Apple silicon or Intel, or **iOS or iPadOS 17 or later**. This repository currently provides source code. The ZIP needs to be built in Xcode.
+Requires **macOS 14 or later** on Apple silicon or Intel, or **iOS or iPadOS 17 or later**.
 
 ## Install Sign Pro Max
 
-**Mac** — Build the app in Xcode or use the Mac build script below. Unzip the resulting `SignProMax-macOS.zip` and open Sign Pro Max. The local build is ad hoc signed and hasn’t been notarized by Apple.
+**Mac** — Open the DMG, drag Sign Pro Max into Applications and open it there. No Xcode is needed. The Mac app is locally signed and hasn’t been notarized by Apple.
 
-**iPhone and iPad** — For your first install, open `SignProMax.xcodeproj` in Xcode on a Mac. Select your development team, connect your device, choose it as the destination and press **Run**. If you already have Sign Pro Max on your Mac, you can also use it to sign `SignProMax-unsigned.ipa` with your certificate and profile, then install the signed copy with a compatible installer.
+**iPhone and iPad** — Save the unsigned IPA to Files. In [AltStore Classic](https://altstore.io/) or [SideStore](https://sidestore.io/), open **My Apps**, tap **+** and choose the IPA. Follow the prompts to sign and install. On a computer, you can also use [Sideloadly](https://sideloadly.io/).
 
 ## Sign your app
 
 1. Tap **Choose IPA** and select an unencrypted app you built or trust.
 2. Choose your **Certificate** (.p12 or .pfx). Enter its export password if it has one. Keep your certificate and password private.
 3. Choose a **Provisioning profile** (.mobileprovision) that covers the app, the certificate and your device.
-4. If the IDs differ, choose **Use profile ID**. With a wildcard like `com.example.*`, you can enter a matching ID such as `com.example.Reader`.
-5. Choose **Sign IPA**. On Mac, use **AirDrop to iPhone** and select your phone or choose **Save As**. On iPhone or iPad, choose **Save or share IPA**.
+4. If the IDs differ, Sign Pro Max selects a compatible ID automatically. With a wildcard like `com.example.*`, you can enter a matching ID such as `com.example.Reader`.
+5. On Mac, choose **Sign & AirDrop** and select your phone. To save a local copy, choose **Sign IPA** and **Save As**. On iPhone or iPad, choose **Save or share IPA**.
 
 AirDrop sends the file. Use a compatible installer to install it. Some installers sign the app again with their own profile.
 
 ## What’s new
 
-Version 1.1 adds Mac support, AirDrop and bundle ID replacement. Sign Pro Max checks the new ID, preserves allowed capabilities and signs compatible extensions separately.
+Version 1.3 adds a protected signing library for saved certificate and profile pairs. Keep separate profiles for different device groups and switch between them from the app. Version 1.2 added automatic bundle ID matching and Sign & AirDrop on Mac. Sign Pro Max checks the new ID, preserves allowed capabilities and signs compatible extensions separately.
+
+## Save a setup for each device
+
+After importing your certificate and profile, enter the certificate password and choose **Save certificate and profile**. Name the setup after the device, such as “My iPhone” or “Family iPad”. Use a different name for each setup. Reusing a name replaces that entry.
+
+The certificate, password and profile are saved together in the local Keychain. For the next device, choose **Saved signing setups** before signing. Clearing a session keeps saved setups.
 
 ## Common questions
 
