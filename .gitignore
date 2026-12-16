@@ -1,0 +1,11 @@
+build/
+.build/
+.DS_Store
+xcuserdata/
+*.p12
+*.pfx
+*.mobileprovision
+*.pem
+*.ipa
+*.key
+.swiftpm/
