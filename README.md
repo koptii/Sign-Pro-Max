@@ -12,7 +12,7 @@ Requires **macOS 14 or later** on Apple silicon or Intel, or **iOS or iPadOS 17 
 
 **Mac** — Build the app in Xcode or use the Mac build script below. Unzip the resulting `SignProMax-macOS.zip` and open Sign Pro Max. The local build is ad hoc signed and hasn’t been notarized by Apple.
 
-**iPhone and iPad** — If you have the local build, save `SignProMax-unsigned.ipa` to Files. Open [AltStore Classic](https://altstore.io/) or [SideStore](https://sidestore.io/), go to My Apps, tap **+** and select it. You can also use [Sideloadly](https://sideloadly.io/) on a computer. Your installer signs Sign Pro Max so it can run.
+**iPhone and iPad** — For your first install, open `SignProMax.xcodeproj` in Xcode on a Mac. Select your development team, connect your device, choose it as the destination and press **Run**. If you already have Sign Pro Max on your Mac, you can also use it to sign `SignProMax-unsigned.ipa` with your certificate and profile, then install the signed copy with a compatible installer.
 
 ## Sign your app
 
