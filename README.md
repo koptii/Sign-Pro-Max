@@ -8,11 +8,23 @@ Sign an IPA on your Mac and AirDrop it to your iPhone. You can also sign directl
 
 Requires **macOS 14 or later** on Apple silicon or Intel, or **iOS or iPadOS 17 or later**.
 
+## Sign in your browser
+
+**[Sign online with Sign Pro Max Web](https://koptii-pro-max-apps.silveryrobin32.chatgpt.site/sign.html)**
+
+Save the current unsigned Sign, CPU, Charge or Library Cleaner Pro Max IPA to Files. Choose that file, your .p12 certificate and a matching .mobileprovision profile. Enter the certificate password and select **Sign IPA**. The browser processes your files locally and doesn’t save a signing setup.
+
+Save the signed IPA and use a compatible installer such as Apple Configurator on a Mac. Charge Pro Max needs a wildcard profile covering its widget.
+
+Need signing files? See [Certificate Providers](https://koptii-pro-max-apps.silveryrobin32.chatgpt.site/#certificates) for Apple’s official option and clearly labeled unofficial services. Certificates can expire or be revoked. You may need to sign the app again.
+
+**Developer Mode missing?** Install the development-signed app first. Follow the [first-time setup guide](https://koptii-pro-max-apps.silveryrobin32.chatgpt.site/#developer-mode) to find the switch, restart and confirm.
+
 ## Install Sign Pro Max
 
 **Mac** — Open the DMG, drag Sign Pro Max into Applications and open it there. No Xcode is needed. The Mac app is locally signed and hasn’t been notarized by Apple.
 
-**iPhone and iPad** — Save the unsigned IPA to Files. In [AltStore Classic](https://altstore.io/) or [SideStore](https://sidestore.io/), open **My Apps**, tap **+** and choose the IPA. Follow the prompts to sign and install. On a computer, you can also use [Sideloadly](https://sideloadly.io/).
+**iPhone and iPad** — Use the browser steps above or save the unsigned IPA to Files and use an alternative installer. In [AltStore Classic](https://altstore.io/) or [SideStore](https://sidestore.io/), open **My Apps**, tap **+** and choose the IPA. Follow the prompts to sign and install. On a computer, you can also use [Sideloadly](https://sideloadly.io/).
 
 ## Sign your app
 
@@ -40,7 +52,7 @@ The certificate, password and profile are saved together in the local Keychain. 
 
 **Why won’t my widget sign?** Its ID must start with the new app ID plus a dot. The profile must cover both IDs, or the widget must include a compatible profile for its new ID and the same signing identity. Sign Pro Max stops if a required capability isn’t allowed.
 
-**What can I sign?** Use trusted, unencrypted device builds up to 2 GB compressed and unpacked. Companion Watch apps, nested apps, symbolic links and DER-only entitlements aren’t supported.
+**What can I sign in the native app?** Use trusted, unencrypted device builds up to 2 GB compressed and unpacked. Companion Watch apps, nested apps, symbolic links and DER-only entitlements aren’t supported.
 
 **Does a signed app always install?** No. The app checks profile signature integrity, dates, ID coverage, certificate membership and permissions. It can’t verify Apple’s trust chain, revocation or your phone’s registration. Check that the device is authorized for every profile.
 
